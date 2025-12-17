@@ -1,0 +1,209 @@
+openapi: 3.0.3
+info:
+  title: Sharded KV Tables Coordinator API
+  version: 1.0.0
+servers:
+  - url: http://localhost:5000
+
+paths:
+  /tables:
+    post:
+      summary: Register table definition
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [table_name, partition_key]
+              properties:
+                table_name: { type: string }
+                partition_key: { type: string }
+                sort_key: { type: string, nullable: true }
+      responses:
+        "201": { description: Created }
+
+  /tables/{table}/records:
+    post:
+      summary: Create record
+      parameters:
+        - in: path
+          name: table
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [partition_value, payload]
+              properties:
+                partition_value: { type: string }
+                sort_value: { type: string }
+                payload: { type: object }
+      responses:
+        "201": { description: Created }
+
+    get:
+      summary: Query records
+      parameters:
+        - in: path
+          name: table
+          required: true
+          schema: { type: string }
+        - in: query
+          name: partition_value
+          schema: { type: string }
+        - in: query
+          name: sort_value
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    key: { type: string }
+                    value: { type: object }
+
+    delete:
+      summary: Delete record by query
+      parameters:
+        - in: path
+          name: table
+          required: true
+          schema: { type: string }
+        - in: query
+          name: partition_value
+          required: true
+          schema: { type: string }
+        - in: query
+          name: sort_value
+          schema: { type: string }
+      responses:
+        "204": { description: Deleted }
+        "404": { description: Not found }
+
+  /tables/{table}/records/{key}:
+    get:
+      summary: Read by compound key (partition|sort)
+      parameters:
+        - in: path
+          name: table
+          required: true
+          schema: { type: string }
+        - in: path
+          name: key
+          required: true
+          schema: { type: string }
+      responses:
+        "200": { description: OK }
+        "404": { description: Not found }
+
+    put:
+      summary: Update by compound key (partition|sort)
+      parameters:
+        - in: path
+          name: table
+          required: true
+          schema: { type: string }
+        - in: path
+          name: key
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [payload]
+              properties:
+                payload: { type: object }
+      responses:
+        "204": { description: Updated }
+
+    delete:
+      summary: Delete by compound key (partition|sort)
+      parameters:
+        - in: path
+          name: table
+          required: true
+          schema: { type: string }
+        - in: path
+          name: key
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Deleted }
+        "404": { description: Not found }
+
+  /tables/{table}/exists:
+    get:
+      summary: Exists check
+      parameters:
+        - in: path
+          name: table
+          required: true
+          schema: { type: string }
+        - in: query
+          name: key
+          schema: { type: string }
+        - in: query
+          name: partition_value
+          schema: { type: string }
+        - in: query
+          name: sort_value
+          schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  exists: { type: boolean }
+
+  /shards/register:
+    post:
+      summary: Register shard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shard_id, base_url]
+              properties:
+                shard_id: { type: string }
+                base_url: { type: string }
+      responses:
+        "200": { description: OK }
+
+  /shards/deregister:
+    post:
+      summary: Deregister shard
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shard_id]
+              properties:
+                shard_id: { type: string }
+      responses:
+        "200": { description: OK }
+        "404": { description: Not found }
+
+  /shards:
+    get:
+      summary: List shards (debug)
+      responses:
+        "200": { description: OK }

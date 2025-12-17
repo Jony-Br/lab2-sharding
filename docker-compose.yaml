@@ -1,0 +1,23 @@
+services:
+  coordinator:
+    build: ./coordinator
+    ports:
+      - "5000:5000"
+  shard1:
+    build: ./shard
+    ports:
+      - "6001:6000"
+    environment:
+      - SHARD_ID=shard1
+      - COORDINATOR=http://coordinator:5000
+    depends_on:
+      - coordinator
+  shard2:
+    build: ./shard
+    ports:
+      - "6002:6000"
+    environment:
+      - SHARD_ID=shard2
+      - COORDINATOR=http://coordinator:5000
+    depends_on:
+      - coordinator
